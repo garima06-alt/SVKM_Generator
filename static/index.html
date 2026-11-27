@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Automated College Timetable Generator (SVKM SBMP Format)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- html2canvas for client-side crystal clear PNG export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+    }
+    /* Timetable Print & Export Strict Styles (Exact SVKM Template) */
+    .timetable-replica {
+      font-family: 'Times New Roman', Times, serif;
+      color: #000000;
+      background: #ffffff;
+      line-height: 1.25;
+    }
+    .timetable-replica table {
+      border-collapse: collapse;
+      width: 100%;
+      border: 1px solid #000;
+    }
+    .timetable-replica th, .timetable-replica td {
+      border: 1px solid #000;
+      padding: 3px 4px;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-800">
+
+  <!-- Top Navbar -->
+  <header class="bg-indigo-900 text-white shadow-lg sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="bg-white p-1 rounded-md">
+          <img src="/static/svkm_logo.png" alt="SVKM" class="h-8 w-auto">
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight">SVKM SBMP Timetable Generator</h1>
+          <p class="text-xs text-indigo-200 hidden sm:block">Automated Multi-Class Scheduling with Zero Clashes & Replica Image Export</p>
+        </div>
+      </div>
+      <div class="flex items-center space-x-2 sm:space-x-3">
+        <button id="btn-load-sample" class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm flex items-center space-x-1.5 transition shadow">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span>Load SVKM Sample Data</span>
+        </button>
+        <button id="btn-generate-top" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-3 sm:px-5 py-2 rounded-lg text-xs sm:text-sm flex items-center space-x-1.5 transition shadow-lg animate-pulse">
+          <i class="fa-solid fa-calendar-check"></i>
+          <span>Generate Timetables</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Step Navigation Tabs -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-2 flex overflow-x-auto space-x-2 text-sm font-medium">
+      <button class="nav-tab px-4 py-2.5 rounded-lg text-indigo-700 bg-indigo-50 flex items-center space-x-2 whitespace-nowrap font-semibold" data-target="sec-classes">
+        <i class="fa-solid fa-graduation-cap"></i>
+        <span>1. Classes & Batches</span>
+      </button>
+      <button class="nav-tab px-4 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 flex items-center space-x-2 whitespace-nowrap" data-target="sec-syllabus">
+        <i class="fa-solid fa-book-open"></i>
+        <span>2. Dynamic Syllabus</span>
+      </button>
+      <button class="nav-tab px-4 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 flex items-center space-x-2 whitespace-nowrap" data-target="sec-infra">
+        <i class="fa-solid fa-building-columns"></i>
+        <span>3. Rooms & Labs</span>
+      </button>
+      <button class="nav-tab px-4 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 flex items-center space-x-2 whitespace-nowrap" data-target="sec-faculty">
+        <i class="fa-solid fa-chalkboard-user"></i>
+        <span>4. Faculty Assignment</span>
+      </button>
+      <button class="nav-tab px-4 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 flex items-center space-x-2 whitespace-nowrap" data-target="sec-timings">
+        <i class="fa-solid fa-clock"></i>
+        <span>5. Timings & Dates</span>
+      </button>
+      <button class="nav-tab px-4 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 flex items-center space-x-2 whitespace-nowrap text-emerald-700" data-target="sec-results">
+        <i class="fa-solid fa-image"></i>
+        <span>6. Generated Timetables</span>
+      </button>
+    </div>
+
+    <!-- Notifications Alert Box -->
+    <div id="alert-box" class="hidden p-4 rounded-xl text-sm font-medium border flex items-center justify-between">
+      <div class="flex items-center space-x-2" id="alert-content"></div>
+      <button onclick="document.getElementById('alert-box').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <!-- ==================== SECTION 1: CLASS & BATCH MANAGEMENT ==================== -->
+    <section id="sec-classes" class="section-panel bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-6">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-100 pb-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 flex items-center space-x-2">
+            <span class="bg-indigo-100 text-indigo-700 w-7 h-7 rounded-full flex items-center justify-center text-xs">1</span>
+            <span>Class & Batch Management</span>
+          </h2>
+          <p class="text-xs text-slate-500 mt-1">Configure academic classes. You can add multiple programs (e.g. S.Y.B.Tech CSE, T.Y.B.Tech IT) simultaneously.</p>
+        </div>
+        <button id="btn-add-class" class="mt-3 sm:mt-0 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3 py-2 rounded-lg flex items-center space-x-1 transition">
+          <i class="fa-solid fa-plus"></i>
+          <span>Add Another Class</span>
+        </button>
+      </div>
+
+      <div id="classes-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 2: DYNAMIC SYLLABUS UPLOAD / ENTRY ==================== -->
+    <section id="sec-syllabus" class="section-panel hidden bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-6">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-100 pb-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 flex items-center space-x-2">
+            <span class="bg-indigo-100 text-indigo-700 w-7 h-7 rounded-full flex items-center justify-center text-xs">2</span>
+            <span>Dynamic Syllabus & Subjects per Class</span>
+          </h2>
+          <p class="text-xs text-slate-500 mt-1">Each added class has its own dedicated syllabus. Upload syllabus images/CSV or enter subjects manually.</p>
+        </div>
+      </div>
+
+      <!-- Class Tabs for Syllabus -->
+      <div id="syllabus-class-tabs" class="flex space-x-2 border-b border-slate-200 pb-2 overflow-x-auto">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Class Syllabus Content -->
+      <div id="syllabus-class-content" class="space-y-4">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 3: INFRASTRUCTURE (ROOMS & LABS) ==================== -->
+    <section id="sec-infra" class="section-panel hidden bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-6">
+      <div class="border-b border-slate-100 pb-4">
+        <h2 class="text-lg font-bold text-slate-900 flex items-center space-x-2">
+          <span class="bg-indigo-100 text-indigo-700 w-7 h-7 rounded-full flex items-center justify-center text-xs">3</span>
+          <span>Infrastructure (Classrooms & Laboratories)</span>
+        </h2>
+        <p class="text-xs text-slate-500 mt-1">Manage lecture rooms and specialized laboratories with building/floor locations.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Classrooms -->
+        <div class="border border-slate-200 rounded-xl p-4 bg-slate-50 space-y-3">
+          <div class="flex justify-between items-center">
+            <h3 class="font-bold text-sm text-slate-800 flex items-center space-x-2">
+              <i class="fa-solid fa-chalkboard text-indigo-600"></i>
+              <span>Lecture Classrooms</span>
+            </h3>
+            <span id="classroom-count" class="text-xs bg-indigo-100 text-indigo-700 font-semibold px-2 py-0.5 rounded-full">0 rooms</span>
+          </div>
+          <div class="flex space-x-2">
+            <input type="text" id="new-room-input" placeholder="e.g. CR1, CR201, CR-UB" class="flex-1 text-xs border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500">
+            <button id="btn-add-room" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3 py-2 rounded-lg">Add</button>
+          </div>
+          <div id="rooms-tags" class="flex flex-wrap gap-2 max-h-48 overflow-y-auto pt-2">
+            <!-- Dynamic room tags -->
+          </div>
+        </div>
+
+        <!-- Laboratories -->
+        <div class="border border-slate-200 rounded-xl p-4 bg-slate-50 space-y-3">
+          <div class="flex justify-between items-center">
+            <h3 class="font-bold text-sm text-slate-800 flex items-center space-x-2">
+              <i class="fa-solid fa-flask text-emerald-600"></i>
+              <span>Laboratories & Seminar Halls</span>
+            </h3>
+            <span id="lab-count" class="text-xs bg-emerald-100 text-emerald-700 font-semibold px-2 py-0.5 rounded-full">0 labs</span>
+          </div>
+          <div class="flex space-x-2">
+            <input type="text" id="new-lab-input" placeholder="e.g. ROBOTICS LAB 6TH FLOOR MPSTME" class="flex-1 text-xs border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500">
+            <button id="btn-add-lab" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-2 rounded-lg">Add</button>
+          </div>
+          <div id="labs-tags" class="flex flex-wrap gap-2 max-h-48 overflow-y-auto pt-2">
+            <!-- Dynamic lab tags -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 4: FACULTY ASSIGNMENT ==================== -->
+    <section id="sec-faculty" class="section-panel hidden bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-6">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-100 pb-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 flex items-center space-x-2">
+            <span class="bg-indigo-100 text-indigo-700 w-7 h-7 rounded-full flex items-center justify-center text-xs">4</span>
+            <span>Faculty Members & Initials</span>
+          </h2>
+          <p class="text-xs text-slate-500 mt-1">Manage teachers and their short codes (e.g. NM, NG, MG). A faculty can teach across multiple classes with zero time clash.</p>
+        </div>
+        <div class="flex items-center space-x-2 mt-3 sm:mt-0">
+          <button id="btn-reset-faculties" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-2 rounded-lg flex items-center space-x-1.5 transition border border-slate-300" title="Reset to standard 13 SVKM faculties">
+            <i class="fa-solid fa-rotate-left"></i>
+            <span>Reset SVKM List</span>
+          </button>
+          <button id="btn-add-faculty" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3 py-2 rounded-lg flex items-center space-x-1 transition">
+            <i class="fa-solid fa-user-plus"></i>
+            <span>Add Faculty Member</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Assign Subject to Faculty Panel -->
+      <div class="bg-indigo-50/60 border border-indigo-200 rounded-xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-xs text-indigo-900 flex items-center space-x-2">
+            <i class="fa-solid fa-link text-indigo-600"></i>
+            <span>Assign Teacher to Class Subject</span>
+          </h3>
+          <span class="text-[11px] text-slate-500">Assigning a teacher updates the Dynamic Syllabus column automatically</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">1. Select Teacher</label>
+            <select id="assign-fac-select" class="w-full text-xs border border-slate-300 rounded-lg p-2 bg-white font-medium focus:ring-1 focus:ring-indigo-500">
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">2. Select Class</label>
+            <select id="assign-class-select" onchange="onAssignClassChange()" class="w-full text-xs border border-slate-300 rounded-lg p-2 bg-white font-medium focus:ring-1 focus:ring-indigo-500">
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">3. Select Subject</label>
+            <select id="assign-subj-select" class="w-full text-xs border border-slate-300 rounded-lg p-2 bg-white font-medium focus:ring-1 focus:ring-indigo-500">
+              <!-- Populated dynamically based on chosen class -->
+            </select>
+          </div>
+          <div>
+            <button type="button" onclick="executeAssignFaculty()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs py-2 px-3 rounded-lg flex items-center justify-center space-x-1.5 shadow-sm transition">
+              <i class="fa-solid fa-check"></i>
+              <span>Assign to Subject</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto border border-slate-200 rounded-xl">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-50 text-slate-600 uppercase font-semibold border-b border-slate-200">
+            <tr>
+              <th class="px-4 py-3">Faculty Full Name</th>
+              <th class="px-4 py-3">Initials / Code</th>
+              <th class="px-4 py-3">Assigned Subjects</th>
+              <th class="px-4 py-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="faculty-table-body" class="divide-y divide-slate-100">
+            <!-- Rendered dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 5: TIMINGS & DATES ==================== -->
+    <section id="sec-timings" class="section-panel hidden bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-6">
+      <div class="border-b border-slate-100 pb-4">
+        <h2 class="text-lg font-bold text-slate-900 flex items-center space-x-2">
+          <span class="bg-indigo-100 text-indigo-700 w-7 h-7 rounded-full flex items-center justify-center text-xs">5</span>
+          <span>College Timings, Period Rows & Semester Dates</span>
+        </h2>
+        <p class="text-xs text-slate-500 mt-1">Working days (Monday to Saturday) and Periods 1 through 10 (8:00 AM to 6:00 PM).</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Semester Dates -->
+        <div class="border border-slate-200 rounded-xl p-4 bg-slate-50 space-y-4">
+          <h3 class="font-bold text-sm text-slate-800 flex items-center space-x-2">
+            <i class="fa-solid fa-calendar-days text-indigo-600"></i>
+            <span>Semester Working Dates</span>
+          </h3>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Effective Date (w.e.f.)</label>
+              <input type="text" id="input-wef-date" value="w.e.f. 14/9/2026" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2 bg-white">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Semester End Date</label>
+              <input type="date" id="input-end-date" value="2026-11-30" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2 bg-white">
+            </div>
+          </div>
+          <div class="text-xs text-slate-500">
+            <p>Will be printed in top right header as: <strong class="text-slate-800" id="preview-wef">w.e.f. 14/9/2026</strong></p>
+          </div>
+        </div>
+
+        <!-- Working Days -->
+        <div class="border border-slate-200 rounded-xl p-4 bg-slate-50 space-y-4">
+          <h3 class="font-bold text-sm text-slate-800 flex items-center space-x-2">
+            <i class="fa-solid fa-business-time text-emerald-600"></i>
+            <span>College Working Days (Mon - Sat)</span>
+          </h3>
+          <div class="flex flex-wrap gap-2" id="working-days-list">
+            <span class="px-3 py-1 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700">Monday</span>
+            <span class="px-3 py-1 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700">Tuesday</span>
+            <span class="px-3 py-1 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700">Wednesday</span>
+            <span class="px-3 py-1 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700">Thursday</span>
+            <span class="px-3 py-1 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700">Friday</span>
+            <span class="px-3 py-1 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700">Saturday</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Periods Grid (1 to 10) -->
+      <div class="border border-slate-200 rounded-xl p-4 bg-slate-50 space-y-3">
+        <h3 class="font-bold text-sm text-slate-800 flex items-center justify-between">
+          <span class="flex items-center space-x-2">
+            <i class="fa-solid fa-list-ol text-indigo-600"></i>
+            <span>Daily Period Configuration (Periods 1 - 10)</span>
+          </span>
+          <span class="text-xs text-slate-500 font-normal">Standard 60-min period blocks</span>
+        </h3>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs" id="periods-grid-preview">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 6: RESULTS & TIMETABLE PREVIEW ==================== -->
+    <section id="sec-results" class="section-panel hidden space-y-6">
+      
+      <!-- Action & Verification Header -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <div class="flex items-center space-x-2">
+            <span class="bg-emerald-100 text-emerald-800 text-xs px-2.5 py-1 rounded-full font-bold flex items-center space-x-1">
+              <i class="fa-solid fa-shield-check"></i>
+              <span>Zero Faculty Clash</span>
+            </span>
+            <span class="bg-emerald-100 text-emerald-800 text-xs px-2.5 py-1 rounded-full font-bold flex items-center space-x-1">
+              <i class="fa-solid fa-door-open"></i>
+              <span>Zero Room Clash</span>
+            </span>
+            <span class="bg-indigo-100 text-indigo-800 text-xs px-2.5 py-1 rounded-full font-bold flex items-center space-x-1">
+              <i class="fa-solid fa-check-double"></i>
+              <span>100% Load Met</span>
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">Generated matching SVKM's Shri Bhagubhai Mafatlal Polytechnic and College of Engineering format.</p>
+        </div>
+
+        <div class="flex items-center space-x-2">
+          <button id="btn-download-png" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 rounded-lg text-xs flex items-center space-x-1.5 shadow transition">
+            <i class="fa-solid fa-download"></i>
+            <span>Download PNG (High-Res 300DPI)</span>
+          </button>
+          <button id="btn-download-all" class="bg-slate-800 hover:bg-slate-900 text-white font-semibold px-3 py-2 rounded-lg text-xs flex items-center space-x-1.5 transition">
+            <i class="fa-solid fa-file-zipper"></i>
+            <span>Download All Classes</span>
+          </button>
+          <button id="btn-print" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2 rounded-lg text-xs flex items-center space-x-1.5 transition">
+            <i class="fa-solid fa-print"></i>
+            <span>Print</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Class Select Tabs in Results -->
+      <div id="results-class-tabs" class="flex space-x-2 border-b border-slate-200 pb-2">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- TIMETABLE IMAGE REPLICA CONTAINER (Matching reference template) -->
+      <div class="bg-slate-100 p-4 sm:p-8 rounded-2xl overflow-x-auto flex justify-center shadow-inner">
+        <div id="timetable-canvas-container" class="timetable-replica bg-white shadow-2xl p-6 sm:p-8 w-[1050px] min-w-[1050px] border border-slate-300">
+          
+          <!-- Top Title Banner -->
+          <div class="text-center font-bold text-lg tracking-wider uppercase mb-2">
+            CLASS WISE TIME TABLE WITH TEACHER NAMES
+          </div>
+
+          <!-- Institutional Header Box -->
+          <div class="border border-black p-2 flex items-center justify-between relative mb-0">
+            <!-- Left SVKM Logo -->
+            <div class="w-24 flex justify-center">
+              <img src="/static/svkm_logo.png" alt="SVKM" class="max-h-20 object-contain">
+            </div>
+
+            <!-- Center Institution Text -->
+            <div class="text-center flex-1 px-2 space-y-0.5">
+              <div class="text-[11px] font-bold tracking-wide">SHRI VILE PARLE KELAVANI MANDAL'S</div>
+              <div class="text-[14px] font-bold tracking-tight">SHRI BHAGUBHAI MAFATLAL POLYTECHNIC AND COLLEGE OF ENGINEERING</div>
+              <div class="text-[11px]">Autonomous GOVT. AIDED Polytechnic – Approved by AICTE</div>
+              <div class="text-[10px]">Accredited Institute by National Board of Accreditation (NBA)</div>
+              <div class="text-[11px] font-bold">(DTE Code : 3025)</div>
+            </div>
+
+            <!-- Right College Seal -->
+            <div class="w-28 flex justify-center">
+              <img src="/static/college_seal.png" alt="College Seal" class="max-h-20 object-contain">
+            </div>
+          </div>
+
+          <!-- Metadata Grid (3 Rows attached directly) -->
+          <table class="w-full text-xs -mt-[1px]">
+            <!-- Row 1 -->
+            <tr>
+              <td colspan="4" class="font-bold py-1 px-2 text-[12px]">
+                <span id="meta-program">Program: S.Y.B.Tech - (Engineering) Computer Science and Engineering (E-CSE)</span>
+              </td>
+              <td colspan="2" class="font-bold py-1 px-2 text-right text-[12px]">
+                <span id="meta-wef">w.e.f. 14/9/2026</span>
+              </td>
+            </tr>
+            <!-- Row 2 -->
+            <tr>
+              <td colspan="3" class="font-bold py-1 px-3 text-[11px] text-left">
+                Semester: <span id="meta-sem" class="font-normal">III</span>
+              </td>
+              <td colspan="3" class="font-bold py-1 px-3 text-right text-[11px]">
+                Academic Year: <span id="meta-ay" class="font-normal">2026 - 27</span>
+              </td>
+            </tr>
+            <!-- Row 3 -->
+            <tr>
+              <td colspan="6" class="font-bold py-1 text-center text-[12px]">
+                Classroom: <span id="meta-classroom">AS SHOWN</span>
+              </td>
+            </tr>
+          </table>
+
+          <!-- Main Timetable Grid (Attached directly) -->
+          <table class="w-full text-center -mt-[1px]" id="main-grid-table">
+            <thead>
+              <tr class="font-bold text-[11px]">
+                <th class="w-14 py-1.5">Period</th>
+                <th class="w-24 py-1.5">Time</th>
+                <th class="w-28 py-1.5">Monday</th>
+                <th class="w-28 py-1.5">Tuesday</th>
+                <th class="w-28 py-1.5">Wednesday</th>
+                <th class="w-28 py-1.5">Thursday</th>
+                <th class="w-28 py-1.5">Friday</th>
+                <th class="w-28 py-1.5">Saturday</th>
+              </tr>
+            </thead>
+            <tbody id="main-grid-tbody" class="text-[11px]">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+
+          <!-- Bottom Legend / Course Details Footer (Attached directly) -->
+          <table class="w-full text-left text-[10.5px] -mt-[1px]" id="legend-table">
+            <tbody id="legend-tbody">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Add Class Modal -->
+  <div id="modal-add-class" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
+      <div class="flex justify-between items-center border-b pb-3">
+        <h3 class="font-bold text-slate-900 text-base">Add New Class Profile</h3>
+        <button onclick="document.getElementById('modal-add-class').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="space-y-4 text-xs">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="font-semibold block mb-1">Year</label>
+            <select id="modal-class-year" class="w-full border rounded-lg p-2.5 bg-slate-50 focus:ring-1 focus:ring-indigo-500">
+              <option value="FY">FY (First Year)</option>
+              <option value="SY" selected>SY (Second Year)</option>
+              <option value="TY">TY (Third Year)</option>
+              <option value="LY">LY (Final Year)</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-semibold block mb-1">Branch</label>
+            <select id="modal-class-branch" class="w-full border rounded-lg p-2.5 bg-slate-50 focus:ring-1 focus:ring-indigo-500">
+              <option value="CSE" selected>CSE</option>
+              <option value="IT">IT</option>
+              <option value="CE">CE</option>
+              <option value="AIML">AIML</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Semester</label>
+          <input type="text" id="modal-class-sem" value="III" placeholder="e.g. III, IV, V, VI" class="w-full border rounded-lg p-2.5 focus:ring-1 focus:ring-indigo-500">
+        </div>
+      </div>
+      <div class="flex justify-end space-x-2 pt-2 border-t">
+        <button onclick="document.getElementById('modal-add-class').classList.add('hidden')" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
+        <button id="modal-btn-confirm-class" class="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg">Create Class</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Subject / Course Modal -->
+  <div id="modal-add-subject" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
+      <div class="flex justify-between items-center border-b pb-3">
+        <h3 class="font-bold text-slate-900 text-base">Add New Subject / Course</h3>
+        <button onclick="document.getElementById('modal-add-subject').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="space-y-3.5 text-xs">
+        <div>
+          <label class="font-semibold block mb-1.5 text-slate-700">Course Type</label>
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" id="btn-select-type-theory" onclick="selectSubjectType('theory')" class="border-2 border-indigo-600 bg-indigo-50/60 rounded-xl p-3 flex flex-col items-center text-center space-y-1 transition text-left w-full">
+              <i class="fa-solid fa-chalkboard text-indigo-600 text-base"></i>
+              <span class="font-bold text-indigo-900 text-xs">Lecture (Theory)</span>
+              <span class="text-[10px] text-indigo-600/70">Theory load [3+0], Entire Class</span>
+            </button>
+            <button type="button" id="btn-select-type-lab" onclick="selectSubjectType('lab')" class="border-2 border-slate-200 hover:border-emerald-400 rounded-xl p-3 flex flex-col items-center text-center space-y-1 transition text-left w-full">
+              <i class="fa-solid fa-flask text-emerald-600 text-base"></i>
+              <span class="font-bold text-slate-700 text-xs">Practical (Lab)</span>
+              <span class="text-[10px] text-slate-400">Lab load [0+2], Batch Split</span>
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="font-semibold block mb-1">Subject Short Code</label>
+            <input type="text" id="modal-subj-code" placeholder="e.g. DS, OOP, EM3" class="w-full border rounded-lg p-2 font-bold uppercase focus:ring-1 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="font-semibold block mb-1">Course Code</label>
+            <input type="text" id="modal-subj-coursecode" placeholder="e.g. 24AF1245PC302" class="w-full border rounded-lg p-2 uppercase focus:ring-1 focus:ring-indigo-500">
+          </div>
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Subject Full Name</label>
+          <input type="text" id="modal-subj-name" placeholder="e.g. Data Structures" class="w-full border rounded-lg p-2 focus:ring-1 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Weekly Load [Theory + Lab Hours]</label>
+          <div class="flex items-center space-x-2">
+            <div class="flex items-center space-x-1 border rounded-lg px-2 py-1.5 bg-slate-50">
+              <span class="text-[11px] text-slate-500 font-semibold">Theory:</span>
+              <input type="number" id="modal-subj-thload" value="3" min="0" max="6" class="w-10 text-center font-bold bg-transparent">
+            </div>
+            <span class="font-bold text-slate-400">+</span>
+            <div class="flex items-center space-x-1 border rounded-lg px-2 py-1.5 bg-slate-50">
+              <span class="text-[11px] text-slate-500 font-semibold">Lab:</span>
+              <input type="number" id="modal-subj-labload" value="0" min="0" max="6" class="w-10 text-center font-bold bg-transparent">
+            </div>
+          </div>
+          <p class="text-[10px] text-slate-400 mt-1"><i class="fa-solid fa-circle-info mr-1"></i>Faculty assignment is done in Tab 4 (Faculty Assignment) and will auto-update here.</p>
+        </div>
+        <div id="modal-subj-batch-box" class="hidden">
+          <label class="font-semibold block mb-1">Lab Sub-batches (Comma-separated)</label>
+          <input type="text" id="modal-subj-batches" placeholder="e.g. CSE1, CSE2" class="w-full border rounded-lg p-2">
+        </div>
+      </div>
+      <div class="flex justify-end space-x-2 pt-2 border-t">
+        <button onclick="document.getElementById('modal-add-subject').classList.add('hidden')" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
+        <button id="modal-btn-confirm-subject" class="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg">Add Subject</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Faculty Modal -->
+  <div id="modal-add-faculty" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
+      <div class="flex justify-between items-center border-b pb-3">
+        <h3 class="font-bold text-slate-900 text-base">Add Faculty Member</h3>
+        <button onclick="document.getElementById('modal-add-faculty').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="font-semibold block mb-1">Faculty Full Name</label>
+          <input type="text" id="modal-fac-name" placeholder="e.g. Prof. Nilesh Marathe" class="w-full border rounded-lg p-2">
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Faculty Initials / Code</label>
+          <input type="text" id="modal-fac-initials" placeholder="e.g. NM" class="w-full border rounded-lg p-2 uppercase">
+        </div>
+      </div>
+      <div class="flex justify-end space-x-2 pt-2 border-t">
+        <button onclick="document.getElementById('modal-add-faculty').classList.add('hidden')" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
+        <button id="modal-btn-confirm-faculty" class="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg">Add Faculty</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Subject / Course Modal -->
+  <div id="modal-add-subject" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
+      <div class="flex justify-between items-center border-b pb-3">
+        <h3 class="font-bold text-slate-900 text-base">Add New Subject / Course</h3>
+        <button onclick="document.getElementById('modal-add-subject').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="space-y-3.5 text-xs">
+        <div>
+          <label class="font-semibold block mb-1.5 text-slate-700">Course Type</label>
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" id="btn-select-type-theory" onclick="selectSubjectType('theory')" class="border-2 border-indigo-600 bg-indigo-50/60 rounded-xl p-3 flex flex-col items-center text-center space-y-1 transition text-left w-full">
+              <i class="fa-solid fa-chalkboard text-indigo-600 text-base"></i>
+              <span class="font-bold text-indigo-900 text-xs">Lecture (Theory)</span>
+              <span class="text-[10px] text-indigo-600/70">Theory load [3+0], Entire Class</span>
+            </button>
+            <button type="button" id="btn-select-type-lab" onclick="selectSubjectType('lab')" class="border-2 border-slate-200 hover:border-emerald-400 rounded-xl p-3 flex flex-col items-center text-center space-y-1 transition text-left w-full">
+              <i class="fa-solid fa-flask text-emerald-600 text-base"></i>
+              <span class="font-bold text-slate-700 text-xs">Practical (Lab)</span>
+              <span class="text-[10px] text-slate-400">Lab load [0+2], Batch Split</span>
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="font-semibold block mb-1">Subject Short Code</label>
+            <input type="text" id="modal-subj-code" placeholder="e.g. DS, OOP, EM3" class="w-full border rounded-lg p-2 font-bold uppercase focus:ring-1 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="font-semibold block mb-1">Course Code</label>
+            <input type="text" id="modal-subj-coursecode" placeholder="e.g. 24AF1245PC302" class="w-full border rounded-lg p-2 uppercase focus:ring-1 focus:ring-indigo-500">
+          </div>
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Subject Full Name</label>
+          <input type="text" id="modal-subj-name" placeholder="e.g. Data Structures" class="w-full border rounded-lg p-2 focus:ring-1 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Weekly Load [Theory + Lab Hours]</label>
+          <div class="flex items-center space-x-2">
+            <div class="flex items-center space-x-1 border rounded-lg px-2 py-1.5 bg-slate-50">
+              <span class="text-[11px] text-slate-500 font-semibold">Theory:</span>
+              <input type="number" id="modal-subj-thload" value="3" min="0" max="6" class="w-10 text-center font-bold bg-transparent">
+            </div>
+            <span class="font-bold text-slate-400">+</span>
+            <div class="flex items-center space-x-1 border rounded-lg px-2 py-1.5 bg-slate-50">
+              <span class="text-[11px] text-slate-500 font-semibold">Lab:</span>
+              <input type="number" id="modal-subj-labload" value="0" min="0" max="6" class="w-10 text-center font-bold bg-transparent">
+            </div>
+          </div>
+          <p class="text-[10px] text-slate-400 mt-1"><i class="fa-solid fa-circle-info mr-1"></i>Faculty assignment is done in Tab 4 (Faculty Assignment) and will auto-update here.</p>
+        </div>
+        <div id="modal-subj-batch-box" class="hidden">
+          <label class="font-semibold block mb-1">Lab Sub-batches (Comma-separated)</label>
+          <input type="text" id="modal-subj-batches" placeholder="e.g. CSE1, CSE2" class="w-full border rounded-lg p-2">
+        </div>
+      </div>
+      <div class="flex justify-end space-x-2 pt-2 border-t">
+        <button onclick="document.getElementById('modal-add-subject').classList.add('hidden')" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
+        <button id="modal-btn-confirm-subject" class="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg">Add Subject</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Logic -->
+  <script src="/static/app.js?v=2.4.0"></script>
+</body>
+</html>

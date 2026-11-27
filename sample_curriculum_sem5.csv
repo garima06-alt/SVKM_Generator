@@ -1,0 +1,12 @@
+Sr. No.,Course Type,Course code,Course Name,L,T,P,Credits,CA,MSE,ESE,Total Marks
+1,PCC,26AF1246PC501,Operating Systems,3,0,0,3,20,30,50,100
+2,PCC Lab,26AF1246PCL502,Operating Systems Lab,0,0,2,1,-,-,50,50
+3,PCC,26AF1246PC503,Database Management Systems,3,0,0,3,20,30,50,100
+4,PCC Lab,26AF1246PCL504,Database Management Systems Lab,0,0,2,1,-,-,50,50
+5,PCC,26AF1246PC505,Compiler Design,3,0,0,3,20,30,50,100
+6,MDM,26AF1246MD506,Multidisciplinary Minor-3,3,0,0,3,20,30,50,100
+7,OE,26AF1246OE507,Open Elective-3,3,0,0,3,20,30,50,100
+8,PEC,26AF1246PE508,Program Elective Course (PEC),3,0,0,3,20,30,50,100
+9,PEC Lab,26AF1246PEL509,Program Elective Course Lab (PEC Lab),0,0,2,1,-,-,50,50
+10,ELC,26AF1246EL510,Mini project-1,0,0,2,1,-,-,50,50
+,Total,,,18,0,8,22,140,210,350,700
